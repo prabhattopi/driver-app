@@ -1,45 +1,56 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import React, { useState, useEffect } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+// NEW MODULAR IMPORTS
+import { getAuth, onAuthStateChanged, FirebaseAuthTypes } from '@react-native-firebase/auth';
+import LoginScreen from './src/screens/LoginScreen';
+import PhoneOTPScreen from './src/screens/PhoneOTPScreen';
+import DeliveriesScreen from './src/screens/DeliveriesScreen';
+import OptimisedRouteScreen from './src/screens/OptimisedRouteScreen';
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+export type RootStackParamList = {
+  Login: undefined;
+  PhoneOTP: undefined;
+  Deliveries: undefined;
+  OptimisedRoute: undefined;
+};
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+const Stack = createNativeStackNavigator<RootStackParamList>();
+const auth = getAuth(); // Initialize auth the new way
+
+export default function App() {
+  const [initializing, setInitializing] = useState(true);
+  const [user, setUser] = useState<FirebaseAuthTypes.User | null>(null);
+
+  useEffect(() => {
+    // New modular syntax
+    const subscriber = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      if (initializing) setInitializing(false);
+    });
+    return subscriber;
+  }, []);
+
+  if (initializing) return null;
 
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
+    <NavigationContainer>
+     <Stack.Navigator screenOptions={{ headerShown: false }}>
+        {!user ? (
+          // 1. Not logged in -> Show Login
+          <Stack.Screen name="Login" component={LoginScreen} />
+        ) : (
+          // 2. Logged in -> Show App Screens
+          <>
+           
+            {!user.phoneNumber && <Stack.Screen name="PhoneOTP" component={PhoneOTPScreen} />}
+            
+           
+            <Stack.Screen name="Deliveries" component={DeliveriesScreen} />
+            <Stack.Screen name="OptimisedRoute" component={OptimisedRouteScreen} />
+          </>
+        )}
+      </Stack.Navigator>
+    </NavigationContainer>
   );
 }
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
-
-export default App;
